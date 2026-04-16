@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GPS Speedometer</title>
+
+<style>
+body {
+  margin: 0;
+  background: #111;
+  color: white;
+  font-family: Arial;
+  overflow: hidden;
+}
+
+/* TOP BAR */
+#top {
+  position: fixed;
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 15px;
+  box-sizing: border-box;
+  font-size: 16px;
+}
+
+/* SPEEDOMETER */
+#container {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+
+/* circle gauge */
+#circle {
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  border: 10px solid #333;
+  position: relative;
+}
+
+/* needle */
+#needle {
+  width: 2px;
+  height: 120px;
+  background: red;
+  position: absolute;
+  bottom: 50%;
+  left: 50%;
+  transform-origin: bottom;
+  transform: rotate(-120deg);
+  transition: 0.3s;
+}
+
+/* center speed */
+#speed {
+  font-size: 40px;
+  margin-top: 20px;
+}
+
+/* small text */
+small {
+  opacity: 0.7;
+}
+</style>
+</head>
+
+<body>
+
+<div id="top">
+  <div id="time">00:00:00</div>
+  <div id="battery">🔋 0%</div>
+</div>
+
+<div id="container">
+  <div id="circle">
+    <div id="needle"></div>
+  </div>
+  <div id="speed">0</div>
+  <small>km/h</small>
+</div>
+
+<script>
+// ================= SPEED =================
+let speed = 0;
+
+function updateSpeed(pos){
+  if(pos && pos.coords){
+    speed = pos.coords.speed;
+
+    // GPS speed sometimes null
+    if(speed === null || speed < 0){
+      speed = 0;
+    }
+
+    speed = speed * 3.6; // m/s -> km/h
+
+    document.getElementById("speed").innerText = speed.toFixed(0);
+
+    // needle rotation (0–120 km/h => -120deg to 120deg)
+    let angle = (speed / 120) * 240 - 120;
+    document.getElementById("needle").style.transform = rotate(${angle}deg);
+  }
+}
+
+// GPS WATCH
+if(navigator.geolocation){
+  navigator.geolocation.watchPosition(updateSpeed, err=>{
+    console.log("GPS error", err);
+  }, {enableHighAccuracy:true});
+}
+
+// ================= CLOCK =================
+function updateTime(){
+  let now = new Date();
+  let h = now.getHours().toString().padStart(2,'0');
+  let m = now.getMinutes().toString().padStart(2,'0');
+  let s = now.getSeconds().toString().padStart(2,'0');
+  document.getElementById("time").innerText = ${h}:${m}:${s};
+}
+setInterval(updateTime, 1000);
+updateTime();
+
+// ================= BATTERY =================
+function updateBattery(){
+  if(navigator.getBattery){
+    navigator.getBattery().then(function(battery){
+      function set(){
+        document.getElementById("battery").innerText =
+          "🔋 " + Math.round(battery.level * 100) + "%";
+      }
+      set();
+      battery.addEventListener("levelchange", set);
+    });
+  } else {
+    document.getElementById("battery").innerText = "🔋 N/A";
+  }
+}
+updateBattery();
+</script>
+
+</body>
+</html>
